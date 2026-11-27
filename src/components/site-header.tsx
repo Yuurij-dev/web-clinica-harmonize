@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { Button } from "@/components/ui/button";
@@ -13,26 +13,59 @@ const navigation = [
   { href: "#faq", label: "Dúvidas" },
 ];
 
+function subscribeToScroll(onChange: () => void) {
+  window.addEventListener("scroll", onChange, { passive: true });
+  return () => window.removeEventListener("scroll", onChange);
+}
+
 export function SiteHeader({ appLoginUrl, appSignupUrl }: { appLoginUrl: string; appSignupUrl: string }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDialogElement>(null);
+  // No topo o header é transparente sobre o hero escuro; ao rolar ganha fundo claro com blur.
+  const scrolled = useSyncExternalStore(subscribeToScroll, () => window.scrollY > 12, () => false);
+  const closeMenu = () => menuRef.current?.close();
 
-  return <header className="site-header fixed inset-x-0 top-0 z-50 border-b border-border/70 bg-white/95 backdrop-blur-xl">
+  function openMenu() {
+    menuRef.current?.showModal();
+    setMenuOpen(true);
+  }
+
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const closeOnDesktop = () => { if (desktop.matches) menuRef.current?.close(); };
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, []);
+
+  return <header className={`site-header ${scrolled ? "is-scrolled" : "on-dark"}`}>
     <div className="page-container flex h-[72px] items-center justify-between gap-5">
-      <Brand />
-      <nav aria-label="Navegação principal" className="hidden items-center gap-7 lg:flex">
-        {navigation.map((item) => <a className="text-[13px] font-medium text-muted transition-colors hover:text-primary" href={item.href} key={item.href}>{item.label}</a>)}
+      <Brand light={!scrolled} />
+      <nav aria-label="Navegação principal" className="hidden items-center gap-8 lg:flex">
+        {navigation.map((item) => <a className="header-link" href={item.href} key={item.href}>{item.label}</a>)}
       </nav>
-      <div className="hidden items-center gap-4 lg:flex">
-        <a className="text-[13px] font-semibold text-foreground transition-colors hover:text-primary" href={appLoginUrl}>Entrar</a>
-        <Button asChild size="sm"><a href={appSignupUrl}>Teste grátis <ArrowUpRight /></a></Button>
+      <div className="hidden items-center gap-5 lg:flex">
+        <a className="header-link header-login" href={appLoginUrl}>Entrar</a>
+        <Button asChild size="sm"><a href={appSignupUrl}>Teste grátis <ArrowUpRight aria-hidden="true" /></a></Button>
       </div>
-      <button aria-controls="mobile-menu" aria-expanded={menuOpen} aria-label={menuOpen ? "Fechar menu" : "Abrir menu"} className="grid size-10 place-items-center rounded-md text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:hidden" onClick={() => setMenuOpen((open) => !open)} type="button">
-        {menuOpen ? <X className="size-6" /> : <Menu className="size-6" />}
+      <button aria-controls="mobile-menu" aria-expanded={menuOpen} aria-haspopup="dialog" aria-label="Abrir menu" className="grid size-11 place-items-center rounded-full lg:hidden" onClick={openMenu} type="button">
+        <Menu aria-hidden="true" className="size-6" />
       </button>
     </div>
-    {menuOpen ? <nav aria-label="Navegação móvel" className="border-t border-border bg-white px-6 pb-6 pt-2 lg:hidden" id="mobile-menu">
-      {navigation.map((item) => <a className="block border-b border-border py-3 text-sm font-medium text-foreground" href={item.href} key={item.href} onClick={() => setMenuOpen(false)}>{item.label}</a>)}
-      <div className="mt-5 flex items-center gap-3"><Button asChild className="flex-1 px-3 text-xs" variant="outline"><a href={appLoginUrl}>Entrar</a></Button><Button asChild className="flex-1 px-3 text-xs"><a href={appSignupUrl}>Teste grátis</a></Button></div>
-    </nav> : null}
+    {/* <dialog> modal nativo: prende o foco, fecha com Esc e devolve o foco ao botão. */}
+    <dialog aria-label="Menu" className="menu-sheet" id="mobile-menu" onClick={(event) => { if (event.target === event.currentTarget) closeMenu(); }} onClose={() => setMenuOpen(false)} ref={menuRef}>
+      <div className="menu-sheet-panel">
+        <div className="flex items-center justify-between gap-4">
+          <Brand />
+          <button aria-label="Fechar menu" className="grid size-11 place-items-center rounded-full text-heading" onClick={closeMenu} type="button"><X aria-hidden="true" className="size-6" /></button>
+        </div>
+        <nav aria-label="Navegação móvel" className="mt-6">
+          {navigation.map((item) => <a className="menu-sheet-link" href={item.href} key={item.href} onClick={closeMenu}>{item.label}</a>)}
+        </nav>
+        <div className="mt-auto grid gap-3 pt-8">
+          <Button asChild><a href={appSignupUrl}>Teste grátis</a></Button>
+          <Button asChild variant="outline"><a href={appLoginUrl}>Entrar</a></Button>
+        </div>
+      </div>
+    </dialog>
   </header>;
 }

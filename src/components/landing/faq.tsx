@@ -13,5 +13,5 @@ const questions = [
 ];
 
 export function FAQ() {
-  return <section className="section-space bg-white" id="faq"><div className="page-container faq-layout"><div className="faq-intro reveal"><p className="eyebrow">DÚVIDAS FREQUENTES</p><h2>Tudo claro para<br />começar bem.</h2><p>Respostas rápidas sobre o Harmonize+ e como ele pode fazer parte da sua rotina.</p></div><Accordion className="faq-accordion reveal" collapsible type="single">{questions.map(({ question, answer }, index) => <AccordionItem key={question} value={`item-${index}`}><AccordionTrigger>{question}</AccordionTrigger><AccordionContent>{answer}</AccordionContent></AccordionItem>)}</Accordion></div></section>;
+  return <section className="section-space bg-white" id="faq"><div className="page-container faq-layout"><div className="faq-intro"><p className="eyebrow">DÚVIDAS FREQUENTES</p><h2>Tudo claro para<br />começar bem.</h2><p>Respostas rápidas sobre o Harmonize+ e como ele pode fazer parte da sua rotina.</p></div><Accordion className="faq-accordion" collapsible type="single">{questions.map(({ question, answer }, index) => <AccordionItem key={question} value={`item-${index}`}><AccordionTrigger>{question}</AccordionTrigger><AccordionContent>{answer}</AccordionContent></AccordionItem>)}</Accordion></div></section>;
 }
